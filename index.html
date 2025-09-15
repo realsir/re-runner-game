@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>(re)runner game</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --main-bg: #300151;
+      --modal-bg: #400266e8;
+      --canvas-bg: #5C2D91;
+      --accent-main: #b483f7;
+      --accent-dark: #8f45c9;
+      --accent-pink: #fc57ea;
+      --btn-gradient: linear-gradient(90deg, #b483f7, #fc57ea 90%);
+      --btn-gradient-hover: linear-gradient(90deg, #fc57ea, #b483f7 90%);
+      --avatar-border: #c67eff;
+      --avatar-border-selected: #fc57ea;
+      --text-main: #e6d5fd;
+      --text-title: #dd20fc;
+      --score-color: #fc57ea;
+      --modal-title: #dd20fc;
+      --modal-shadow: 0 4px 32px rgba(88,0,255,0.32);
+    }
+    body {
+      background: var(--main-bg);
+      margin: 0;
+      font-family: 'Bungee', Arial, sans-serif;
+      color: var(--text-main);
+    }
+    canvas {
+      display: block;
+      margin: 0 auto;
+      background: var(--canvas-bg);
+      border-radius: 16px;
+      box-shadow: var(--modal-shadow);
+      border: 3px solid var(--accent-main);
+    }
+    .modal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      background: var(--modal-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    .modal-content {
+      background: var(--main-bg);
+      color: var(--text-main);
+      padding: 36px 32px 26px 32px;
+      border-radius: 28px;
+      box-shadow: var(--modal-shadow);
+      text-align: center;
+      max-width: 440px;
+      font-family: 'Bungee', Arial, sans-serif;
+      border: 2.5px solid var(--accent-pink);
+      position: relative;
+    }
+    .modal-content h2 {
+      margin-bottom: 16px;
+      font-size: 2em;
+      letter-spacing: 2px;
+      color: var(--modal-title);
+      text-shadow: 0 2px 20px var(--accent-main), 0 0 12px var(--accent-pink);
+    }
+    .modal-content p {
+      margin-bottom: 22px;
+      font-size: 1.13em;
+      line-height: 1.5em;
+      color: var(--text-main);
+      text-shadow: 0 2px 7px #5e009640;
+    }
+    .avatar-select {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+      margin-bottom: 18px;
+    }
+    .avatar-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      font-size: 1em;
+      color: var(--accent-main);
+      transition: color .25s;
+    }
+    .avatar-img {
+      width: 63px;
+      height: 63px;
+      border-radius: 13px;
+      border: 3px solid var(--avatar-border);
+      margin-bottom: 4px;
+      box-shadow: 0 2px 15px #7c2cdd66, 0 0 0 6px #d1a9f71c;
+      transition: border .22s, box-shadow .22s;
+      background: linear-gradient(135deg, #4a0480 30%, #b483f7 100%);
+      object-fit: cover;
+    }
+    .avatar-label input[type="radio"]:checked + .avatar-img {
+      border: 4px solid var(--avatar-border-selected);
+      box-shadow: 0 0 18px var(--accent-pink), 0 0 8px var(--accent-main);
+    }
+    .avatar-label span {
+      margin-top: 1px;
+      padding-bottom: 3px;
+      font-size: 0.95em;
+      letter-spacing: 1.5px;
+    }
+    .start-btn {
+      display: inline-block;
+      background: var(--btn-gradient);
+      color: var(--main-bg);
+      font-family: 'Bungee', Arial, sans-serif;
+      font-size: 1.15em;
+      border: none;
+      border-radius: 14px;
+      box-shadow: 0 2px 16px #38048e50;
+      padding: 12px 36px 12px 36px;
+      cursor: pointer;
+      margin-top: 14px;
+      font-weight: bold;
+      transition: background .27s, color .25s, box-shadow .21s;
+      outline: none;
+    }
+    .start-btn:hover {
+      background: var(--btn-gradient-hover);
+      color: var(--accent-main);
+      box-shadow: 0 4px 32px #c83dfa99;
+    }
+    .credit {color: #c5a8ff; font-size: 0.93em; margin-top: 6px;}
+    #gameCanvas {
+      box-shadow: 0 6px 46px #520ca970, 0 2px 16px #d1a9f71c;
+    }
+  </style>
+</head>
+<body>
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <h2>(re)runner game</h2>
+      <p>
+        Jump over cacti and survive as long as you can.<br>
+        <b>How to play:</b><br>
+        • <span style="color:#b483f7;">Space</span> or <span style="color:#fc57ea;">Arrow Up</span> to jump.<br>
+        • Sco(re) inc(re)ases as you run.<br>
+        • Game ends when you hit a cactus.<br>
+        <br>
+        <span style="color:#dd20fc;font-weight:bold;">Choose your character:</span>
+        <div class="avatar-select">
+          <label class="avatar-label">
+            <input type="radio" name="avatar" value="1.png" checked style="display:none;">
+            <img src="1.png" class="avatar-img" alt="Avatar 1">
+            <span>(re)hero 1</span>
+          </label>
+          <label class="avatar-label">
+            <input type="radio" name="avatar" value="2.png" style="display:none;">
+            <img src="2.png" class="avatar-img" alt="Avatar 2">
+            <span>(re)hero 2</span>
+          </label>
+          <label class="avatar-label">
+            <input type="radio" name="avatar" value="3.png" style="display:none;">
+            <img src="3.png" class="avatar-img" alt="Avatar 3">
+            <span>(re)hero 3</span>
+          </label>
+        </div>
+      </p>
+      <button id="startBtn" class="start-btn">Start</button>
+      <div class="credit"></div>
+    </div>
+  </div>
+  <canvas id="gameCanvas" width="800" height="300"></canvas>
+  <script>
+    const modal = document.getElementById('modal');
+    const startBtn = document.getElementById('startBtn');
+    let gameStarted = false;
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    let selectedAvatar = "1.png";
+    let playerImg = new Image();
+    const avatarInputs = document.querySelectorAll('input[name="avatar"]');
+    avatarInputs.forEach(input => {
+      input.addEventListener('change', () => {
+        selectedAvatar = input.value;
+      });
+    });
+    const groundY = 250;
+    let obstacles, score, gameOver, player, obstacleTimer;
+    const minObstacleGap = 110;
+    const obstacleInterval = 58;
+    function resetGame() {
+      obstacles = [];
+      score = 0;
+      gameOver = false;
+      obstacleTimer = 0;
+      player = {
+        x: 80,
+        y: groundY,
+        width: 50,
+        height: 50,
+        vy: 0,
+        gravity: 0.95,
+        jumpPower: -15,
+        onGround: true
+      };
+    }
+    startBtn.onclick = () => {
+      modal.style.display = "none";
+      gameStarted = true;
+      playerImg = new Image();
+      playerImg.src = selectedAvatar;
+      resetGame();
+      if (playerImg.complete) {
+        gameLoop();
+      } else {
+        playerImg.onload = () => gameLoop();
+      }
+    };
+    window.addEventListener('keydown', (e) => {
+      if (!gameStarted) return;
+      if ((e.code === 'Space' || e.code === "ArrowUp") && player.onGround && !gameOver) {
+        player.vy = player.jumpPower;
+        player.onGround = false;
+      }
+      if (gameOver && e.code === 'Enter') window.location.reload();
+    });
+    function spawnObstacle() {
+      if (
+        obstacles.length === 0 ||
+        obstacles[obstacles.length-1].x < canvas.width - minObstacleGap
+      ) {
+        const height = 50 + Math.random() * 25;
+        const width = 25 + Math.random() * 15;
+        obstacles.push({
+          x: canvas.width,
+          y: groundY + player.height - height,
+          width: width,
+          height: height,
+          cactusType: Math.floor(Math.random() * 3) + 1 
+        });
+      }
+    }
+    function drawCactus(x, y, width, height, type) {
+      const centerX = x + width / 2;
+      const trunkWidth = width * 0.6;
+      ctx.fillStyle = '#4a7c59';
+      ctx.fillRect(centerX - trunkWidth/2, y, trunkWidth, height);
+      ctx.strokeStyle = '#2d5233';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(centerX - trunkWidth/2, y, trunkWidth, height);
+      if (type === 1) {
+        const branchY = y + height * 0.3;
+        const branchWidth = width * 0.4;
+        const branchHeight = height * 0.4;
+        ctx.fillStyle = '#4a7c59';
+        ctx.fillRect(centerX - trunkWidth/2 - branchWidth, branchY, branchWidth, branchHeight);
+        ctx.strokeRect(centerX - trunkWidth/2 - branchWidth, branchY, branchWidth, branchHeight);
+      }
+      if (type === 2) {
+        const leftBranchY = y + height * 0.25;
+        const rightBranchY = y + height * 0.45;
+        const branchWidth = width * 0.35;
+        const branchHeight = height * 0.35;
+        ctx.fillStyle = '#4a7c59';
+        ctx.fillRect(centerX - trunkWidth/2 - branchWidth, leftBranchY, branchWidth, branchHeight);
+        ctx.strokeRect(centerX - trunkWidth/2 - branchWidth, leftBranchY, branchWidth, branchHeight);
+        ctx.fillRect(centerX + trunkWidth/2, rightBranchY, branchWidth, branchHeight);
+        ctx.strokeRect(centerX + trunkWidth/2, rightBranchY, branchWidth, branchHeight);
+      }
+      if (type === 3) {
+        const leftBranchY = y + height * 0.2;
+        const rightBranchY = y + height * 0.35;
+        const topBranchY = y + height * 0.1;
+        const branchWidth = width * 0.3;
+        const branchHeight = height * 0.3;
+        ctx.fillStyle = '#4a7c59';
+        ctx.fillRect(centerX - trunkWidth/2 - branchWidth, leftBranchY, branchWidth, branchHeight);
+        ctx.strokeRect(centerX - trunkWidth/2 - branchWidth, leftBranchY, branchWidth, branchHeight);
+        ctx.fillRect(centerX + trunkWidth/2, rightBranchY, branchWidth, branchHeight);
+        ctx.strokeRect(centerX + trunkWidth/2, rightBranchY, branchWidth, branchHeight);
+        ctx.fillRect(centerX + trunkWidth/2, topBranchY, branchWidth * 0.8, branchHeight);
+        ctx.strokeRect(centerX + trunkWidth/2, topBranchY, branchWidth * 0.8, branchHeight);
+      }
+      ctx.fillStyle = '#fc57ea';
+      for (let i = 0; i < 6; i++) {
+        const spikeX = centerX - 2 + Math.random() * 4;
+        const spikeY = y + (height / 6) * i + Math.random() * 8;
+        ctx.fillRect(spikeX, spikeY, 2, 4);
+      }
+    }
+    function updatePlayer() {
+      player.y += player.vy;
+      player.vy += player.gravity;
+      if (player.y > groundY) {
+        player.y = groundY;
+        player.vy = 0;
+        player.onGround = true;
+      }
+    }
+    function updateObstacles() {
+      obstacles.forEach(obstacle => obstacle.x -= 7);
+      obstacles = obstacles.filter(obs => obs.x + obs.width > 0);
+    }
+    function checkCollision() {
+      obstacles.forEach(obstacle => {
+        if (
+          player.x < obstacle.x + obstacle.width &&
+          player.x + player.width > obstacle.x &&
+          player.y < obstacle.y + obstacle.height &&
+          player.y + player.height > obstacle.y
+        ) {
+          gameOver = true;
+        }
+      });
+    }
+    function drawPlayer() {
+      ctx.drawImage(playerImg, player.x, player.y, player.width, player.height);
+    }
+    function drawObstacles() {
+      obstacles.forEach(obs => {
+        drawCactus(obs.x, obs.y, obs.width, obs.height, obs.cactusType);
+      });
+    }
+    function drawScore() {
+      ctx.font = "30px Bungee, Arial, sans-serif";
+      ctx.fillStyle = "#dd20fc";
+      ctx.shadowColor = "#fc57ea";
+      ctx.shadowBlur = 11;
+      ctx.textAlign = "left"; 
+      ctx.fillText("Sco(re): " + score, 22, 46);
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = "transparent";
+    }
+    function gameLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!gameOver) {
+        updatePlayer();
+        updateObstacles();
+        obstacleTimer++;
+        if (obstacleTimer > obstacleInterval) {
+          spawnObstacle();
+          obstacleTimer = 0;
+        }
+        checkCollision();
+        score++;
+      } else {
+        
+        ctx.textAlign = "center";
+        ctx.font = "56px Bungee, Arial, sans-serif";
+        ctx.fillStyle = "#fc57ea";
+        ctx.shadowColor = "#c67eff";
+        ctx.shadowBlur = 16;
+        ctx.fillText("Game Over!", canvas.width/2, 140);
+
+        ctx.shadowBlur = 0;
+        ctx.font = "30px Bungee, Arial, sans-serif";
+        ctx.fillStyle = "#dd20fc";
+        ctx.fillText("Sco(re): " + score, canvas.width/2, 190);
+
+        ctx.font = "22px Bungee, Arial, sans-serif";
+        ctx.fillStyle = "#b483f7";
+        ctx.fillText("Press Enter to (re)start", canvas.width/2, 230);
+
+        ctx.textAlign = "left"; 
+      }
+      drawPlayer();
+      drawObstacles();
+      drawScore();
+      if (gameStarted) requestAnimationFrame(gameLoop);
+    }
+  </script>
+</body>
+</html>
+
